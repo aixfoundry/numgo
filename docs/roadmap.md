@@ -18,7 +18,7 @@ See [numpy-parity.md](numpy-parity.md) for the per-module list and documented de
 ## Planned
 
 - **float16** — software implementation (no hardware conversion on all targets); the core is dtype-generic, so this is additive.
-- **More SIMD coverage** — the `GOEXPERIMENT=simd` opt-in build currently accelerates contiguous float64 add, matmul (f64/f32), einsum, and pure sums. Widening coverage follows the Go `simd` package as it stabilizes.
+- **More SIMD coverage** — the `GOEXPERIMENT=simd` opt-in build currently accelerates contiguous float64 add, matmul (f64/f32), einsum, and pure sums. Widening coverage follows the Go `simd` package as it stabilizes. Vectorized transcendentals (exp/tanh/sigmoid family) have ready-made groundwork: sibling project gotorch's git history (`2ad7e76`/`855f1f7`, later reverted there) contains generated polynomial coefficients plus full error-scan data (exp f64 max rel ~1e-13, f32 0-bit vs math.Exp); numgo's documented last-ULP exception-list contract can adopt them vector-only without touching the scalar math.Exp baseline.
 - **FFT SIMD** — attempted and measured: the vectorized implementation was correct but showed no real gain (small-radix scalar leaves dominate the runtime, and split/interleave round-trips ate the combination-layer benefit). It was rolled back. Revisiting requires vectorized small-radix leaf kernels or shuffle/permute-class instructions in the Go `simd` package.
 - **Structured-array conversion** — `Array[T]` ↔ `[]struct` helpers, if demand materializes (see non-goals for why structured dtypes themselves are out).
 

@@ -71,8 +71,8 @@ func main() {
 
 - Faster than NumPy on small-matrix `Solve` (24×) and `Inv` (4.6×), `StandardNormal`, `StandardGamma`, and element-level `At`/`Set` (12×).
 - Near parity on einsum, cumsum, and masked-array arithmetic.
-- Single-threaded elementwise and reductions currently trail NumPy's vectorized kernels by 3–21×.
-- The opt-in `GOEXPERIMENT=simd` build turns Matmul 4.2× faster and makes `SumAll`/`SumAxis0` **faster than NumPy**.
+- Multi-threaded on large matmul and axis-0 reductions (output-partitioned; in-build bit-identity preserved): 200³ Matmul 6.6×, 512³ 11×, axis-0 Sum 6.7× faster than before. Elementwise and whole-array reductions still trail NumPy's vectorized kernels on small-to-mid sizes.
+- The opt-in `GOEXPERIMENT=simd` build makes `SumAll`/`SumAxis0` **faster than NumPy**, and its gains stack with parallelism (512³ Matmul ~260 GFLOP/s aggregate).
 
 Full methodology and tables: [docs/performance.md](docs/performance.md).
 

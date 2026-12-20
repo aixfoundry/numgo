@@ -5,22 +5,22 @@ This page summarizes numgo's performance relative to NumPy and the opt-in SIMD b
 ## Methodology
 
 - **Reproduce:** `sh scripts/bench_compare.sh` — runs the Go benchmarks (`go test -bench`, `-count 3`, median) and the NumPy side (`scripts/bench_numpy.py`, best of 5); ratio = numgo ms / numpy ms, so >1 means numgo is slower.
-- **Hardware/software of the recorded runs:** AMD Ryzen 9 7950X, go1.27 linux/amd64, zero-dependency pure-Go kernel; NumPy 2.5.1 with OpenBLAS 0.3.33. NumPy matmul/linalg run multi-threaded BLAS; numgo runs single-threaded.
+- **Hardware/software of the recorded runs:** AMD Ryzen 9 7950X, go1.27 linux/amd64, zero-dependency pure-Go kernel; NumPy 2.5.1 with OpenBLAS 0.3.33. NumPy matmul/linalg run multi-threaded BLAS; numgo runs multi-threaded on large matmul and axis-0 reductions (output-partitioned, in-build bit-identity preserved) and single-threaded elsewhere.
 - Go-side benchmarks are stable (<5% run-to-run except where noted). NumPy linalg numbers on this machine fluctuate with thread-pool behavior (e.g. SVD has been observed between 1.2 ms and 53 ms), so treat the linalg ratios as indicative.
 
-## Current numgo vs NumPy (single-threaded pure Go vs NumPy 2.5.1/OpenBLAS)
+## Current numgo vs NumPy (pure Go vs NumPy 2.5.1/OpenBLAS)
 
 | Operation | Size | numgo | numpy | Ratio |
 |---|---|---:|---:|---:|
 | Add contiguous | 1000×1000 | 2.19 ms | 0.204 | **10.7×** |
 | Add broadcast row | 1000×1000 + 1×1000 | 1.91 ms | 0.258 | **7.4×** |
 | Add strided (A + Aᵀ) | 1000×1000 | 1.84 ms | 0.692 | 2.7× |
-| Sum (full reduction) | 1000×1000 | 2.28 ms | 0.107 | **21.3×** |
-| Sum axis=0 | 1000×1000 | 1.35 ms | 0.125 | **10.8×** |
+| Sum (full reduction) | 1000×1000 | 2.33 ms | 0.107 | **21.8×** |
+| Sum axis=0 | 1000×1000 | 0.225 ms | 0.125 | 1.8× |
 | CumSum (last axis) | 1000×1000 | 2.82 ms | 2.302 | 1.2× |
 | Sort (last axis) | 1000×1000 | 2.78 ms | 0.324 | **8.6×** |
 | Unique | 100k 1-d | 29.3 ms | 2.882 | **10.2×** |
-| Matmul | 200×200×200 | 1.91 ms | 0.092 | **20.8×** |
+| Matmul | 200×200×200 | 0.33 ms | 0.092 | 3.6× |
 | Matmul batched | 16×64×64×64 | 1.02 ms | 0.116 | **8.8×** |
 | Einsum ij,jk→ik | 100×100×100 | 0.29 ms | 0.168 | 1.7× |
 | At/Set per element | 1e6 | 9.38 ms | 114.0 | 0.082× (**12× faster**) |
@@ -46,7 +46,7 @@ Reading the table:
 
 - **numgo is faster** on small-matrix Solve/Inv (OpenBLAS thread-pool startup dominates there), ziggurat StandardNormal, StandardGamma, and At/Set (compiled indexing beats the interpreter by an order of magnitude).
 - **Near parity** on einsum, cumsum, and masked-array arithmetic.
-- **Elementwise and reductions are 3–21× behind** single-threaded NumPy. These are pure-Go loops without SIMD versus NumPy's vectorized C kernels — a structural gap on this workload, which is exactly what the opt-in SIMD build addresses below.
+- **Elementwise and whole-array reductions remain behind** NumPy's vectorized C kernels on small-to-mid sizes; matmul and axis-0 reductions now run output-partitioned multi-threaded above a size threshold (200³ matmul 6.6× faster than before, 512³ 11×; axis-0 sum 6.7×), which closes most of the former 3–21× structural gap on those ops. The opt-in SIMD build addresses the rest below.
 
 ## Opt-in SIMD build (`GOEXPERIMENT=simd`)
 
@@ -55,17 +55,18 @@ Go 1.27's experimental `simd` package is wired into selected hot paths behind `G
 | Benchmark | Default build | GOEXPERIMENT=simd |
 |---|---:|---:|
 | Add contiguous 1000×1000 | ~1.1 ms | ~1.0 ms |
-| Matmul 200³ | ~1.9 ms | ~0.45 ms (≈4.2×) |
+| Matmul 200³ | ~0.33 ms | ~0.16 ms (≈2×) |
 | Matmul batched 16×64×64×64 | ~1.0 ms | ~0.26 ms (≈4×) |
 | Einsum 100×100×100 | ~0.29 ms | ~0.12 ms (≈2.4×) |
 | Sum full reduction 1000×1000 | ~2.24 ms | **~0.072 ms (beats NumPy's 0.107 ms)** |
-| Sum axis=0 1000×1000 | ~1.35 ms | **~0.088 ms (beats NumPy's 0.125 ms)** |
-| Matmul 200³ float32 | — | ~0.51 ms (3.4× over scalar) |
+| Sum axis=0 1000×1000 | ~0.225 ms | **~0.094 ms (beats NumPy's 0.125 ms)** |
+| Matmul 200³ float32 | — | ~0.12 ms |
 | Matmul batched float32 | — | ~0.129 ms (7.4× over scalar) |
 
 Notes:
 
 - SIMD reduction kernels (lane accumulation with ordered merging) turn SumAll/SumAxis0 from closure-callback-bound to memory-bandwidth-bound, overtaking NumPy.
+- Matmul SIMD gains stack with the parallel row panels: 512³ runs ~1.0 ms in the SIMD build (~8× over the pre-parallel SIMD build, ~260 GFLOP/s aggregate).
 - float32 matmul gains are real but remain behind BLAS single-precision (which enjoys dual-issue FMA throughput).
 - FMA/lane-ordered accumulation can differ from the default build in the last ULP on general inputs — same class of variation NumPy shows across BLAS backends. The library's internal bit-identity contracts (einsum fold ≡ general path, cross-build axis-0 sum) hold in both builds; see [architecture.md](architecture.md).
 

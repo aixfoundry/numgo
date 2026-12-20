@@ -71,8 +71,8 @@ func main() {
 
 - 小矩阵 `Solve`（快 24×）、`Inv`（快 4.6×）、`StandardNormal`、`StandardGamma`、逐元素 `At`/`Set`（快 12×）快于 numpy。
 - einsum、cumsum、掩码数组运算与 numpy 接近。
-- 单线程逐元素与归约运算目前落后 numpy 向量化内核 3–21×。
-- 可选的 `GOEXPERIMENT=simd` 构建：Matmul 提速 4.2×，`SumAll`/`SumAxis0` **反超 numpy**。
+- 大尺寸 matmul 与 axis=0 归约多线程并行（输出分区；构建内位级不变）：200³ Matmul 较此前快 6.6×、512³ 快 11×、axis=0 Sum 快 6.7×。逐元素与全数组归约在中小尺寸仍落后 numpy 向量化内核。
+- 可选的 `GOEXPERIMENT=simd` 构建：`SumAll`/`SumAxis0` **反超 numpy**；simd 收益与并行叠加（512³ Matmul 聚合 ~260 GFLOP/s）。
 
 完整方法学与数据：[docs/performance.md](docs/performance.md)。
 
