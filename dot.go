@@ -19,7 +19,27 @@ import (
 // reports false and falls through to the generic kernel below, so default f32
 // behavior is unchanged. All other dtypes keep the 4×8 register blocked
 // generic kernel.
+//
+// Large products partition rows into 4-aligned blocks first: every block runs
+// the same unpartitioned kernel on its own row range, and block boundaries on
+// multiples of 4 keep each row's panel/tail classification (hence its exact
+// arithmetic) identical to the serial run — bits are partition-invariant.
+// Einsum and batched callers route through here and inherit the speedup.
 func matmulKernel[T Number](a, b, c []T, M, K, N int) {
+	if M*K*N >= matmulParMACs {
+		matmulKernelRowsParallel(a, b, c, M, K, N)
+		return
+	}
+	matmulKernelSerial(a, b, c, M, K, N)
+}
+
+// matmulParMACs is the multiply-accumulate crossover for row parallelism
+// (measured ≈1.4M on a 16-core desktop; 1<<20 sits safely below it).
+const matmulParMACs = 1 << 20
+
+// matmulKernelSerial is the unpartitioned dtype dispatch, the serial bits
+// every parallel block must reproduce.
+func matmulKernelSerial[T Number](a, b, c []T, M, K, N int) {
 	if ad, ok := any(a).([]float64); ok {
 		simdvec.MatmulKernelF64(ad, any(b).([]float64), any(c).([]float64), M, K, N)
 		return
@@ -30,6 +50,21 @@ func matmulKernel[T Number](a, b, c []T, M, K, N int) {
 		}
 	}
 	genericMatmulKernel(a, b, c, M, K, N)
+}
+
+// matmulKernelRowsParallel splits the 4-row panel range with parFor and lets
+// the serial dispatch handle each block (including its own edge columns and
+// rows); the tail rows [M4, M) run once in the caller. Work units are panels
+// so every block boundary lands on a multiple of 4 rows.
+func matmulKernelRowsParallel[T Number](a, b, c []T, M, K, N int) {
+	M4 := M - M%4
+	parFor(M4/4, 2, func(p0, p1 int) {
+		lo, hi := p0*4, p1*4
+		matmulKernelSerial(a[lo*K:hi*K], b, c[lo*N:hi*N], hi-lo, K, N)
+	})
+	if M4 < M {
+		matmulKernelSerial(a[M4*K:], b, c[M4*N:], M-M4, K, N)
+	}
 }
 
 // genericMatmulKernel is the dtype-generic 4×8 register-blocked kernel: each k

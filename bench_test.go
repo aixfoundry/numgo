@@ -101,6 +101,16 @@ func BenchmarkMatmul200(b *testing.B) {
 	}
 }
 
+func BenchmarkMatmul512(b *testing.B) {
+	a := benchMat[float64](512)
+	c := benchMat[float64](512)
+	b.ReportAllocs()
+	b.ResetTimer()
+	for b.Loop() {
+		a.Matmul(c)
+	}
+}
+
 func BenchmarkMatmulBatch(b *testing.B) {
 	data := make([]float64, 16*64*64)
 	for i := range data {
