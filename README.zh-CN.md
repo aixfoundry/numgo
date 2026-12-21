@@ -4,7 +4,7 @@ Go 泛型 N 维数组库，语义对齐 numpy，接口符合 Go 习惯。
 
 [![CI](https://github.com/aixfoundry/numgo/actions/workflows/ci.yml/badge.svg)](https://github.com/aixfoundry/numgo/actions/workflows/ci.yml)
 ![Go](https://img.shields.io/badge/Go-1.27%2B-00ADD8)
-[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+[![License: Apache-2.0-NC](https://img.shields.io/badge/License-Apache--2.0--NC-blue.svg)](https://github.com/try-works/apachenc/blob/main/LICENSE)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 
 [English](README.md) · [网站](https://aixfoundry.github.io/numgo/)
@@ -88,4 +88,4 @@ numgo 逐模块对齐 numpy 2.x 语义，用 numpy 生成的 golden fixture 验�
 
 ## 许可
 
-[MITNC-1.0](https://github.com/the-shop/mitnc)（MIT + NO CLAUDE），Copyright 2024-2026 kaisawind。零第三方依赖，数学计算基于纯 Go 标准库。本库包含自 NumPy（BSD-3-Clause）翻译的代码，上游声明保留——详见 [NOTICE](NOTICE) 与 [LICENSES/](LICENSES/)。
+[Apache 2.0-NC](https://github.com/try-works/apachenc)（Apache 2.0 + NO CLAUDE 排除条款，SPDX LicenseRef-Apache-2.0-NC），Copyright 2024-2026 kaisawind。零第三方依赖，数学计算基于纯 Go 标准库。本库包含自 NumPy（BSD-3-Clause）翻译的代码，上游声明保留——详见 [NOTICE](NOTICE) 与 [LICENSES/](LICENSES/)。

@@ -4,7 +4,7 @@ N-dimensional arrays with NumPy semantics for Go.
 
 [![CI](https://github.com/aixfoundry/numgo/actions/workflows/ci.yml/badge.svg)](https://github.com/aixfoundry/numgo/actions/workflows/ci.yml)
 ![Go](https://img.shields.io/badge/Go-1.27%2B-00ADD8)
-[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+[![License: Apache-2.0-NC](https://img.shields.io/badge/License-Apache--2.0--NC-blue.svg)](https://github.com/try-works/apachenc/blob/main/LICENSE)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 
 [中文文档](README.zh-CN.md) · [Website](https://aixfoundry.github.io/numgo/)
@@ -88,4 +88,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, test commands, and
 
 ## License
 
-[MITNC-1.0](https://github.com/the-shop/mitnc) (MIT + NO CLAUDE), Copyright 2024-2026 kaisawind. Zero third-party dependencies; the math is based on the pure-Go standard library. This product includes software translated from NumPy (BSD-3-Clause); upstream notices are retained — see [NOTICE](NOTICE) and [LICENSES/](LICENSES/) for details.
+[Apache 2.0-NC](https://github.com/try-works/apachenc) (Apache 2.0 + NO CLAUDE exclusion, SPDX LicenseRef-Apache-2.0-NC), Copyright 2024-2026 kaisawind. Zero third-party dependencies; the math is based on the pure-Go standard library. This product includes software translated from NumPy (BSD-3-Clause); upstream notices are retained — see [NOTICE](NOTICE) and [LICENSES/](LICENSES/) for details.
