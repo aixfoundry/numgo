@@ -151,15 +151,18 @@
             <code>StandardNormal</code>, <code>StandardGamma</code>, and element-level
             <code>At</code>/<code>Set</code> (12×).</li>
         <li>Near parity on einsum, cumsum, and masked-array arithmetic.</li>
-        <li>Single-threaded elementwise and reductions currently trail NumPy's vectorized kernels
-            by 3–21×.</li>
-        <li>The opt-in <code>GOEXPERIMENT=simd</code> build turns Matmul 4.2× faster and makes
-            <code>SumAll</code>/<code>SumAxis0</code> <strong>faster than NumPy</strong>.</li>
+        <li>Multi-threaded on large matmul and axis-0 reductions (output-partitioned; in-build
+            bit-identity preserved): 200³ Matmul 6.6×, 512³ 11×, axis-0 Sum 6.7× faster than
+            before. Elementwise and whole-array reductions still trail NumPy's vectorized kernels
+            on small-to-mid sizes.</li>
+        <li>The opt-in <code>GOEXPERIMENT=simd</code> build makes <code>SumAll</code>/<code>SumAxis0</code>
+            <strong>faster than NumPy</strong>, and its gains stack with parallelism (512³ Matmul
+            ~260 GFLOP/s aggregate).</li>
       </ul>
 
       <div class="table-scroll">
         <table class="perf-table">
-          <caption class="sr-only">Selected numgo vs NumPy benchmark results, single-threaded pure Go vs NumPy 2.5.1 with OpenBLAS</caption>
+          <caption class="sr-only">Selected numgo vs NumPy benchmark results, pure Go vs NumPy 2.5.1 with OpenBLAS</caption>
           <thead>
             <tr><th scope="col">Operation</th><th scope="col" class="r">Size</th><th scope="col" class="r">numgo</th><th scope="col" class="r">NumPy</th><th scope="col" class="r">Ratio</th></tr>
           </thead>
@@ -175,7 +178,7 @@
           </tbody>
         </table>
       </div>
-      <p class="footnote">Single-threaded pure Go vs NumPy 2.5.1 / OpenBLAS · ratio = numgo ÷ NumPy,
+      <p class="footnote">Pure Go vs NumPy 2.5.1 / OpenBLAS · ratio = numgo ÷ NumPy,
       lower is better · <a href="https://github.com/aixfoundry/numgo/blob/main/docs/performance.md">full methodology and all benchmarks</a></p>
 
       <aside class="simd-callout" aria-labelledby="simd-title">
@@ -190,8 +193,8 @@
             </thead>
             <tbody>
               <tr><th scope="row">Sum full reduction, 1000×1000</th><td class="r mono">~2.24 ms</td><td class="r mono"><strong>~0.072 ms</strong> — beats NumPy's 0.107 ms</td></tr>
-              <tr><th scope="row">Sum axis=0, 1000×1000</th><td class="r mono">~1.35 ms</td><td class="r mono"><strong>~0.088 ms</strong> — beats NumPy's 0.125 ms</td></tr>
-              <tr><th scope="row">Matmul 200³</th><td class="r mono">~1.9 ms</td><td class="r mono">~0.45 ms (≈4.2×)</td></tr>
+              <tr><th scope="row">Sum axis=0, 1000×1000</th><td class="r mono">~0.225 ms</td><td class="r mono"><strong>~0.094 ms</strong> — beats NumPy's 0.125 ms</td></tr>
+              <tr><th scope="row">Matmul 200³</th><td class="r mono">~0.33 ms</td><td class="r mono">~0.16 ms (≈2×)</td></tr>
               <tr><th scope="row">Matmul batched 16×64×64×64</th><td class="r mono">~1.0 ms</td><td class="r mono">~0.26 ms (≈4×)</td></tr>
             </tbody>
           </table>
